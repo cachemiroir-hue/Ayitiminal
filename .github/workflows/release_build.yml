@@ -6,7 +6,7 @@ on:
       store_password:
         description: 'Mot de passe keystore (ex: ChangeMe123!)'
         required: true
-        default: 'changeme123!'
+        default: 'AyitiminalKey2026!'
       key_alias:
         description: 'Alias de la clé'
         required: true
@@ -33,6 +33,15 @@ jobs:
             -keypass "${{ inputs.store_password }}" \
             -dname "CN=Ayitiminal, OU=Mobile, O=HibouTech, L=Port-au-Prince, C=HT"
           base64 -w 0 "$RUNNER_TEMP/ayitiminal-release.jks" > "$RUNNER_TEMP/ayitiminal-release.jks.b64"
+
+      - name: Check or fetch bootstrap zip
+        run: |
+          mkdir -p app/src/main/cpp
+          if [ ! -f app/src/main/cpp/bootstrap-aarch64.zip ]; then
+            echo "bootstrap-aarch64.zip manquant, recherche dans le dépôt..."
+            find . -name "bootstrap-*.zip" -exec cp -n {} app/src/main/cpp/ \;
+          fi
+          ls -la app/src/main/cpp/
 
       - name: Build release APK
         run: ./gradlew assembleRelease

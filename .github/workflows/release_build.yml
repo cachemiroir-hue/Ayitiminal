@@ -34,26 +34,36 @@ jobs:
             -dname "CN=Ayitiminal, OU=Mobile, O=HibouTech, L=Port-au-Prince, C=HT"
           base64 -w 0 "$RUNNER_TEMP/ayitiminal-release.jks" > "$RUNNER_TEMP/ayitiminal-release.jks.b64"
 
-      - name: Check or fetch bootstrap zip
+      - name: Check or fetch bootstrap zips
         run: |
+          set -e
           mkdir -p app/src/main/cpp
-          if [ ! -f app/src/main/cpp/bootstrap-aarch64.zip ]; then
-            echo "bootstrap-aarch64.zip manquant, recherche dans le dépôt..."
-            find . -name "bootstrap-*.zip" -exec cp -n {} app/src/main/cpp/ \;
-          fi
-          if [ ! -f app/src/main/cpp/bootstrap-aarch64.zip ]; then
-            echo "Téléchargement de bootstrap-aarch64.zip..."
-            curl -fL --retry 3 \
-              "https://github.com/termux/termux-packages/releases/latest/download/bootstrap-aarch64.zip" \
-              -o app/src/main/cpp/bootstrap-aarch64.zip
-          fi
-          ls -lh app/src/main/cpp/bootstrap-aarch64.zip
+          find . -name "bootstrap-*.zip" -exec cp -n {} app/src/main/cpp/ \;
+
+          download_bootstrap() {
+            local arch="$1"
+            local out="app/src/main/cpp/bootstrap-${arch}.zip"
+            if [ ! -f "$out" ]; then
+              echo "Téléchargement de bootstrap-${arch}.zip..."
+              curl -fL --retry 3 \
+                "https://github.com/termux/termux-packages/releases/latest/download/bootstrap-${arch}.zip" \
+                -o "$out" || true
+            fi
+          }
+
+          download_bootstrap "aarch64"
+          download_bootstrap "arm"
+          download_bootstrap "x86_64"
+          download_bootstrap "i686"
+
+          ls -lh app/src/main/cpp/
 
       - name: Build release APK
         run: ./gradlew assembleRelease
 
       - name: Sign and align APK
         run: |
+          set -e
           BUILD_TOOLS=$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -mindepth 1 | sort -V | tail -n 1)
           APK_SRC=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
           "$BUILD_TOOLS/zipalign" -p -f 4 "$APK_SRC" "$RUNNER_TEMP/aligned.apk"

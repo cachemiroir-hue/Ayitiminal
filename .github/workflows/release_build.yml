@@ -41,7 +41,13 @@ jobs:
             echo "bootstrap-aarch64.zip manquant, recherche dans le dépôt..."
             find . -name "bootstrap-*.zip" -exec cp -n {} app/src/main/cpp/ \;
           fi
-          ls -la app/src/main/cpp/
+          if [ ! -f app/src/main/cpp/bootstrap-aarch64.zip ]; then
+            echo "Téléchargement de bootstrap-aarch64.zip..."
+            curl -fL --retry 3 \
+              "https://github.com/termux/termux-packages/releases/latest/download/bootstrap-aarch64.zip" \
+              -o app/src/main/cpp/bootstrap-aarch64.zip
+          fi
+          ls -lh app/src/main/cpp/bootstrap-aarch64.zip
 
       - name: Build release APK
         run: ./gradlew assembleRelease
